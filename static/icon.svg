@@ -1,5 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" rx="20" fill="#0f172a"/>
-  <circle cx="50" cy="40" r="18" fill="#f59e0b"/>
-  <path d="M20 75 L35 55 L65 55 L80 75 Z" fill="#38bdf8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="sunGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="panelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </linearGradient>
+    <linearGradient id="leafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="100%" stop-color="#16a34a"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded App Icon Background -->
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)" stroke="#334155" stroke-width="8"/>
+
+  <!-- Sun Rays -->
+  <g fill="url(#sunGrad)">
+    <polygon points="236,52 252,110 220,110"/>
+    <polygon points="150,76 190,122 162,138"/>
+    <polygon points="322,76 310,138 282,122"/>
+    <polygon points="92,146 146,166 130,192"/>
+    <polygon points="380,146 342,192 326,166"/>
+    <polygon points="74,234 132,226 132,258"/>
+  </g>
+
+  <!-- Glowing Sun -->
+  <circle cx="236" cy="230" r="88" fill="url(#sunGrad)"/>
+  <circle cx="236" cy="230" r="70" fill="#fef08a" opacity="0.35"/>
+
+  <!-- Solar Panel (Tilted Grid) -->
+  <g transform="translate(268, 300) rotate(-14) skewX(-18)">
+    <!-- Outer Frame -->
+    <rect x="-145" y="-95" width="290" height="190" rx="14" fill="#0f172a" stroke="#38bdf8" stroke-width="10"/>
+    <!-- Cells -->
+    <rect x="-130" y="-80" width="260" height="160" rx="6" fill="url(#panelGrad)" opacity="0.85"/>
+    <!-- Grid Lines -->
+    <g stroke="#0f172a" stroke-width="6">
+      <line x1="-65" y1="-80" x2="-65" y2="80"/>
+      <line x1="0" y1="-80" x2="0" y2="80"/>
+      <line x1="65" y1="-80" x2="65" y2="80"/>
+      <line x1="-130" y1="-26" x2="130" y2="-26"/>
+      <line x1="-130" y1="26" x2="130" y2="26"/>
+    </g>
+    <!-- Green Energy Leaf & Bolt -->
+    <path d="M-20,25 C-20,-20 25,-30 35,-30 C35,-5 20,25 -20,25 Z" fill="url(#leafGrad)"/>
+    <polygon points="-2,-18 14,-18 2,0 16,0 -6,28 0,4 -12,4" fill="#fef08a"/>
+  </g>
+
+  <!-- AI Circuit Lines -->
+  <g fill="none" stroke="#4ade80" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M315,285 L370,285 L400,255 L425,255"/>
+    <path d="M325,315 L395,315 L420,340"/>
+    <path d="M300,345 L350,345 L375,380"/>
+  </g>
+  <g fill="#0f172a" stroke="#38bdf8" stroke-width="6">
+    <circle cx="432" cy="255" r="9"/>
+    <circle cx="426" cy="346" r="9"/>
+    <circle cx="380" cy="388" r="9"/>
+  </g>
 </svg>
