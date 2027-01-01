@@ -1,4 +1,3 @@
-cat << 'EOF' > app.py
 import csv
 import io
 import sqlite3
