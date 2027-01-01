@@ -481,8 +481,6 @@ def upload_csv():
 if __name__ == "__main__":
     init_db()
     app.run(host="0.0.0.0", port=5000, debug=False)
-EOF
-cat << 'EOF' > app.py
 import csv
 import io
 import sqlite3
@@ -966,5 +964,4 @@ def upload_csv():
 if __name__ == "__main__":
     init_db()
     app.run(host="0.0.0.0", port=5000, debug=False)
-EOF
 
