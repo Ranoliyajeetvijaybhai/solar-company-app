@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solar AI Portal</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8;
+      --green: #22c55e; --amber: #f59e0b; --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; max-width: 600px; margin: auto; }
+    .hidden { display: none !important; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    header h1 { font-size: 1.25rem; color: var(--accent); }
+    .meta { font-size: 0.78rem; color: var(--muted); }
+    .live-dot { display: inline-block; width: 8px; height: 8px; background: var(--green); border-radius: 50%; margin-right: 5px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .value { font-size: 1.45rem; font-weight: 700; }
+    .sub { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .alert-box { padding: 14px; border-radius: 12px; margin-bottom: 14px; border: 1px solid var(--green); background: rgba(34,197,94,0.12); }
+    .alert-box.danger { border-color: var(--red); background: rgba(239,68,68,0.16); }
+    input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); margin-bottom: 10px; font-size: 0.92rem; }
+    .btn { width: 100%; padding: 11px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; background: var(--accent); color: #0f172a; font-size: 0.92rem; }
+    .btn-green { background: var(--green); color: #052e16; margin-top: 10px; }
+    .btn-sm { width: auto; padding: 6px 12px; font-size: 0.8rem; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab { flex: 1; text-align: center; padding: 9px; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; font-weight: 600; font-size: 0.88rem; color: var(--muted); }
+    .tab.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .badge { padding: 3px 8px; border-radius: 99px; font-size: 0.72rem; font-weight: 700; background: #0369a1; color: #e0f2fe; }
+    .badge.ind { background: #7c2d12; color: #ffedd5; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 8px; }
+    th, td { text-align: left; padding: 8px 4px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); }
+    tr.selectable { cursor: pointer; }
+    tr.selectable:hover, tr.selected { background: rgba(56, 189, 248, 0.14); }
+  </style>
+</head>
+<body>
+
+  <!-- Auth View (Login + Self Register) -->
+  <div id="authView">
+    <div class="card" style="margin-top: 30px;">
+      <h1 style="color:var(--accent); margin-bottom:6px;">Solar AI Portal</h1>
+      <div class="sub" style="margin-bottom:14px;">Monitor your Residential or Industrial solar plant.</div>
+
+      <div class="tabs">
+        <div class="tab active" id="tabLogin" onclick="switchAuth('login')">Login</div>
+        <div class="tab" id="tabReg" onclick="switchAuth('register')">New Customer</div>
+      </div>
+
+      <!-- Login Form -->
+      <div id="loginForm">
+        <input id="phoneInput" placeholder="Mobile / Username (e.g. admin)" />
+        <input id="passInput" type="password" placeholder="Password" />
+        <button class="btn" onclick="doLogin()">Login</button>
+        <div class="sub" style="margin-top:14px; line-height:1.5;">
+          <b>Demo Logins:</b><br>
+          • Admin: <code>admin</code> / <code>admin123</code><br>
+          • Residential: <code>9876543210</code> / <code>1234</code><br>
+          • Industrial: <code>9999988888</code> / <code>1234</code>
+        </div>
+      </div>
+
+      <!-- Self-Register Form -->
+      <div id="regForm" class="hidden">
+        <input id="regName" placeholder="Full Name / Company Name" />
+        <input id="regPhone" placeholder="Mobile Number" />
+        <input id="regPass" type="password" placeholder="Create Password" />
+        <input id="regPlant" placeholder="Plant Name (e.g. My Home Rooftop)" />
+        <div class="grid">
+          <select id="regType"><option>Residential</option><option>Industrial</option></select>
+          <input id="regKw" type="number" step="0.1" placeholder="Capacity (kW)" />
+        </div>
+        <input id="regSn" placeholder="Inverter SN (Optional)" />
+        <button class="btn btn-green" style="margin-top:0;" onclick="doRegister()">Create Account & View Plant</button>
+      </div>
+
+      <div id="authErr" class="sub" style="color:var(--red); margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- Dashboard View -->
+  <div id="dashView" class="hidden">
+    <header>
+      <div>
+        <h1 id="userTitle">Solar Monitor</h1>
+        <div class="meta"><span class="live-dot"></span>Auto-refresh (5s) • <span id="updatedAt">--</span></div>
+      </div>
+      <button class="btn btn-sm" style="background:var(--card); color:var(--text); border:1px solid var(--border);" onclick="doLogout()">Logout</button>
+    </header>
+
+    <!-- Admin Panel Summary -->
+    <div id="adminSummary" class="hidden">
+      <div class="card">
+        <div class="label">Select Customer Plant (Tap row to view details)</div>
+        <table>
+          <thead><tr><th>Customer / Plant</th><th>Type</th><th>Gen</th><th>Status</th></tr></thead>
+          <tbody id="adminTable"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="label" style="margin-bottom:6px;">Bulk Import Customers (CSV File)</div>
+        <input type="file" id="csvFile" accept=".csv" />
+        <button class="btn btn-green" style="margin-top:0;" onclick="uploadCSV()">Upload CSV & Auto-Add All</button>
+        <div id="csvMsg" class="sub" style="margin-top:6px;"></div>
+      </div>
+    </div>
+
+    <!-- Single Selected Plant Detail -->
+    <div id="plantsContainer"></div>
+  </div>
+
+  <script>
+    let refreshTimer = null;
+    let selectedPlantId = null;
+
+    function switchAuth(mode) {
+      document.getElementById("authErr").textContent = "";
+      const isLogin = mode === "login";
+      document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
+      document.getElementById("regForm").classList.toggle("hidden", isLogin);
+      document.getElementById("tabLogin").classList.toggle("active", isLogin);
+      document.getElementById("tabReg").classList.toggle("active", !isLogin);
+    }
+
+    async function doLogin() {
+      const phone = document.getElementById("phoneInput").value.trim();
+      const password = document.getElementById("passInput").value.trim();
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, password })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById("authErr").textContent = data.error || "Login failed";
+        return;
+      }
+      selectedPlantId = null;
+      startDashboard();
+    }
+
+    async function doRegister() {
+      const payload = {
+        name: document.getElementById("regName").value.trim(),
+        phone: document.getElementById("regPhone").value.trim(),
+        password: document.getElementById("regPass").value.trim(),
+        plant_name: document.getElementById("regPlant").value.trim(),
+        plant_type: document.getElementById("regType").value,
+        capacity_kw: document.getElementById("regKw").value,
+        inverter_sn: document.getElementById("regSn").value.trim()
+      };
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById("authErr").textContent = data.error || "Registration failed";
+        return;
+      }
+      selectedPlantId = null;
+      startDashboard();
+    }
+
+    async function doLogout() {
+      clearInterval(refreshTimer);
+      await fetch("/api/logout", { method: "POST" });
+      document.getElementById("dashView").classList.add("hidden");
+      document.getElementById("authView").classList.remove("hidden");
+    }
+
+    function startDashboard() {
+      document.getElementById("authView").classList.add("hidden");
+      document.getElementById("dashView").classList.remove("hidden");
+      loadDashboard();
+      if (refreshTimer) clearInterval(refreshTimer);
+      refreshTimer = setInterval(loadDashboard, 5000);
+    }
+
+    function selectPlant(id) {
+      selectedPlantId = id;
+      loadDashboard();
+    }
+
+    async function uploadCSV() {
+      const input = document.getElementById("csvFile");
+      if (!input.files.length) return;
+      const fd = new FormData();
+      fd.append("file", input.files[0]);
+      const res = await fetch("/api/upload_csv", { method: "POST", body: fd });
+      const data = await res.json();
+      document.getElementById("csvMsg").textContent = res.ok
+        ? `✅ Added ${data.added} new customer(s)!`
+        : (data.error || "Upload failed");
+      loadDashboard();
+    }
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch("/api/dashboard");
+        if (res.status === 401) {
+          document.getElementById("dashView").classList.add("hidden");
+          document.getElementById("authView").classList.remove("hidden");
+          return;
+        }
+        const data = await res.json();
+        document.getElementById("userTitle").textContent = data.user.name;
+        document.getElementById("updatedAt").textContent = data.updated_at;
+
+        const isAdmin = data.user.role === "admin";
+        document.getElementById("adminSummary").classList.toggle("hidden", !isAdmin);
+
+        if (data.plants.length > 0 && !data.plants.some(p => p.id === selectedPlantId)) {
+          selectedPlantId = data.plants[0].id;
+        }
+
+        if (isAdmin) {
+          document.getElementById("adminTable").innerHTML = data.plants.map(p => `
+            <tr class="selectable ${p.id === selectedPlantId ? 'selected' : ''}" onclick="selectPlant(${p.id})">
+              <td><b>${p.owner_name}</b><br><span class="meta">${p.plant_name} (${p.capacity_kw} kW)</span></td>
+              <td><span class="badge ${p.plant_type === 'Industrial' ? 'ind' : ''}">${p.plant_type}</span></td>
+              <td style="color:var(--green);">${p.generated_kwh} kWh</td>
+              <td>${p.clean_alert ? '<span style="color:var(--red);">⚠️ Clean</span>' : '<span style="color:var(--green);">OK</span>'}</td>
+            </tr>
+          `).join("");
+        }
+
+        const plantsToShow = data.plants.filter(p => p.id === selectedPlantId);
+        document.getElementById("plantsContainer").innerHTML = plantsToShow.map(p => `
+          <div class="alert-box ${p.clean_alert ? 'danger' : ''}">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <b>${p.plant_name} (${p.capacity_kw} kW)</b>
+              <span class="badge ${p.plant_type === 'Industrial' ? 'ind' : ''}">${p.plant_type}</span>
+            </div>
+            <div class="sub">SN: ${p.inverter_sn} ${p.is_live_data ? '• Real Meter Data' : '• Weather Estimate'}</div>
+            <div style="margin-top:8px; font-weight:700;">${p.clean_alert ? '⚠️ Clean Panels Now!' : '✅ Panel Status: Good'}</div>
+            <div class="sub">${p.alert_reason}</div>
+            <button class="btn btn-green" onclick="markCleaned(${p.id})">Mark as Cleaned Today</button>
+          </div>
+
+          <div class="grid" style="margin-bottom:18px;">
+            <div class="card" style="margin-bottom:0;">
+              <div class="label">Daily Generation</div>
+              <div class="value" style="color:var(--green);">${p.generated_kwh} kWh</div>
+              <div class="sub">Est. ₹${p.savings_inr} saved</div>
+            </div>
+            <div class="card" style="margin-bottom:0;">
+              <div class="label">Wasted / Loss</div>
+              <div class="value" style="color:var(--amber);">${p.wasted_kwh} kWh</div>
+              <div class="sub">Est. ₹${p.loss_inr} lost</div>
+            </div>
+            <div class="card" style="margin-bottom:0;">
+              <div class="label">Days Since Clean</div>
+              <div class="value">${p.days_since_cleaned} d</div>
+              <div class="sub">Last: ${p.last_cleaned}</div>
+            </div>
+            <div class="card" style="margin-bottom:0;">
+              <div class="label">Weather & Dust</div>
+              <div class="value">${p.max_temp}°C</div>
+              <div class="sub">PM10: ${p.pm10} | Sun: ${p.sun_hours}h</div>
+            </div>
+          </div>
+        `).join("");
+      } catch (e) {
+        document.getElementById("updatedAt").textContent = "Reconnecting...";
+      }
+    }
+
+    async function markCleaned(plantId) {
+      await fetch("/api/mark_cleaned/" + plantId, { method: "POST" });
+      loadDashboard();
+    }
+
+    (async () => {
+      const res = await fetch("/api/dashboard");
+      if (res.ok) startDashboard();
+    })();
+  </script>
+</body>
+</html>
+
