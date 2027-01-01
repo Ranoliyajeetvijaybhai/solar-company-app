@@ -1,10 +1,11 @@
+cat << 'EOF' > templates/index.html
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="manifest" href="/static/manifest.json">
-  <meta name="theme-color" content="#0f172a">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="/static/manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
   <title>Solar AI Portal</title>
   <style>
     :root {
@@ -24,8 +25,10 @@
     .label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
     .value { font-size: 1.45rem; font-weight: 700; }
     .sub { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
-    .alert-box { padding: 14px; border-radius: 12px; margin-bottom: 14px; border: 1px solid var(--green); background: rgba(34,197,94,0.12); }
+    .alert-box { padding: 14px; border-radius: 12px; margin-bottom: 12px; border: 1px solid var(--green); background: rgba(34,197,94,0.12); }
+    .alert-box.warn { border-color: var(--amber); background: rgba(245,158,11,0.14); }
     .alert-box.danger { border-color: var(--red); background: rgba(239,68,68,0.16); }
+    .alert-box.info { border-color: var(--accent); background: rgba(56,189,248,0.12); }
     input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); margin-bottom: 10px; font-size: 0.92rem; }
     .btn { width: 100%; padding: 11px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; background: var(--accent); color: #0f172a; font-size: 0.92rem; }
     .btn-green { background: var(--green); color: #052e16; margin-top: 10px; }
@@ -44,7 +47,7 @@
 </head>
 <body>
 
-  <!-- Auth View (Login + Self Register) -->
+  <!-- Auth View -->
   <div id="authView">
     <div class="card" style="margin-top: 30px;">
       <h1 style="color:var(--accent); margin-bottom:6px;">Solar AI Portal</h1>
@@ -55,7 +58,6 @@
         <div class="tab" id="tabReg" onclick="switchAuth('register')">New Customer</div>
       </div>
 
-      <!-- Login Form -->
       <div id="loginForm">
         <input id="phoneInput" placeholder="Mobile / Username (e.g. admin)" />
         <input id="passInput" type="password" placeholder="Password" />
@@ -68,7 +70,6 @@
         </div>
       </div>
 
-      <!-- Self-Register Form -->
       <div id="regForm" class="hidden">
         <input id="regName" placeholder="Full Name / Company Name" />
         <input id="regPhone" placeholder="Mobile Number" />
@@ -96,7 +97,6 @@
       <button class="btn btn-sm" style="background:var(--card); color:var(--text); border:1px solid var(--border);" onclick="doLogout()">Logout</button>
     </header>
 
-    <!-- Admin Panel Summary -->
     <div id="adminSummary" class="hidden">
       <div class="card">
         <div class="label">Select Customer Plant (Tap row to view details)</div>
@@ -114,7 +114,6 @@
       </div>
     </div>
 
-    <!-- Single Selected Plant Detail -->
     <div id="plantsContainer"></div>
   </div>
 
@@ -205,6 +204,13 @@
       loadDashboard();
     }
 
+    function statusLabel(p) {
+      if (p.fault_alert) return '<span style="color:var(--red);">🛑 Fault</span>';
+      if (p.clean_alert) return '<span style="color:var(--amber);">⚠️ Clean</span>';
+      if (p.maint_alert) return '<span style="color:var(--accent);">🔧 Service</span>';
+      return '<span style="color:var(--green);">OK</span>';
+    }
+
     async function loadDashboard() {
       try {
         const res = await fetch("/api/dashboard");
@@ -230,22 +236,33 @@
               <td><b>${p.owner_name}</b><br><span class="meta">${p.plant_name} (${p.capacity_kw} kW)</span></td>
               <td><span class="badge ${p.plant_type === 'Industrial' ? 'ind' : ''}">${p.plant_type}</span></td>
               <td style="color:var(--green);">${p.generated_kwh} kWh</td>
-              <td>${p.clean_alert ? '<span style="color:var(--red);">⚠️ Clean</span>' : '<span style="color:var(--green);">OK</span>'}</td>
+              <td>${statusLabel(p)}</td>
             </tr>
           `).join("");
         }
 
         const plantsToShow = data.plants.filter(p => p.id === selectedPlantId);
         document.getElementById("plantsContainer").innerHTML = plantsToShow.map(p => `
-          <div class="alert-box ${p.clean_alert ? 'danger' : ''}">
+          <div class="alert-box ${p.fault_alert ? 'danger' : ''}">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
               <b>${p.plant_name} (${p.capacity_kw} kW)</b>
               <span class="badge ${p.plant_type === 'Industrial' ? 'ind' : ''}">${p.plant_type}</span>
             </div>
             <div class="sub">SN: ${p.inverter_sn} ${p.is_live_data ? '• Real Meter Data' : '• Weather Estimate'}</div>
-            <div style="margin-top:8px; font-weight:700;">${p.clean_alert ? '⚠️ Clean Panels Now!' : '✅ Panel Status: Good'}</div>
+            <div style="margin-top:8px; font-weight:700;">${p.fault_alert ? '🛑 Fault Detected!' : '✅ Inverter & Fault Status: OK'}</div>
+            <div class="sub">${p.fault_reason}</div>
+          </div>
+
+          <div class="alert-box ${p.clean_alert ? 'warn' : ''}">
+            <div style="font-weight:700;">${p.clean_alert ? '⚠️ Clean Panels Now!' : '✅ Panel Cleaning: Good'}</div>
             <div class="sub">${p.alert_reason}</div>
             <button class="btn btn-green" onclick="markCleaned(${p.id})">Mark as Cleaned Today</button>
+          </div>
+
+          <div class="alert-box ${p.maint_alert ? 'info' : ''}">
+            <div style="font-weight:700;">${p.maint_alert ? '🔧 Maintenance Due!' : '✅ Maintenance Status: Up to Date'}</div>
+            <div class="sub">${p.maint_reason} (Last: ${p.last_maintenance})</div>
+            <button class="btn" style="margin-top:10px;" onclick="markServiced(${p.id})">Mark as Serviced / Fault Cleared</button>
           </div>
 
           <div class="grid" style="margin-bottom:18px;">
@@ -281,16 +298,21 @@
       loadDashboard();
     }
 
+    async function markServiced(plantId) {
+      await fetch("/api/mark_serviced/" + plantId, { method: "POST" });
+      loadDashboard();
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/static/sw.js");
+    }
+
     (async () => {
       const res = await fetch("/api/dashboard");
       if (res.ok) startDashboard();
     })();
   </script>
-  <script>
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/static/sw.js");
-    }
-  </script>
 </body>
 </html>
+EOF
 
