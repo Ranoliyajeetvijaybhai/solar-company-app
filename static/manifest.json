@@ -1,7 +1,7 @@
 {
   "name": "Solar AI Portal",
   "short_name": "SolarAI",
-  "description": "Monitor Residential and Industrial solar plants with auto clean alerts.",
+  "description": "Monitor Residential and Industrial solar plants with auto clean alerts and live generation tracking.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f172a",
@@ -10,7 +10,8 @@
     {
       "src": "/static/icon.svg",
       "sizes": "any",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
